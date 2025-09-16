@@ -56,7 +56,10 @@ export class VSCodeJetBrainsSync {
         const targetPath = config.get<string>('pathMapping.targetPath', '');
         
         if (!sourcePattern || !targetPath) {
-            console.log('Path mapping enabled but source pattern or target path is empty');
+            const missing = [];
+            if (!sourcePattern) missing.push('sourcePattern');
+            if (!targetPath) missing.push('targetPath');
+            console.log(`Path mapping enabled but the following configuration value(s) are empty: ${missing.join(', ')}`);
             return originalPath;
         }
         
@@ -236,11 +239,12 @@ export class VSCodeJetBrainsSync {
             return;
         }
 
+        // Transform the file path using path mapping once at the beginning
+        const transformedPath = this.transformIncomingFilePath(state.filePath);
+
         try {
             this.isHandlingExternalUpdate = true;
             
-            // Transform the file path using path mapping
-            const transformedPath = this.transformIncomingFilePath(state.filePath);
             const uri = vscode.Uri.file(transformedPath);
             
             const document = await vscode.workspace.openTextDocument(uri);
@@ -254,7 +258,6 @@ export class VSCodeJetBrainsSync {
                 vscode.TextEditorRevealType.InCenter
             );
         } catch (error) {
-            const transformedPath = this.transformIncomingFilePath(state.filePath);
             console.error('Error handling incoming state:', error);
             vscode.window.showErrorMessage(`Failed to open file: ${transformedPath}`);
         } finally {
