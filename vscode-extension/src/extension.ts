@@ -44,6 +44,38 @@ export class VSCodeJetBrainsSync {
         this.statusBarItem.tooltip = `${this.isConnected ? 'Connected to JetBrains IDE\n' : 'Waiting for JetBrains IDE connection\n'}Click to turn sync ${this.autoReconnect ? 'off' : 'on'}`;
     }
 
+    private transformIncomingFilePath(originalPath: string): string {
+        const config = vscode.workspace.getConfiguration('vscode-jetbrains-sync');
+        const pathMappingEnabled = config.get<boolean>('pathMapping.enabled', false);
+        
+        if (!pathMappingEnabled) {
+            return originalPath;
+        }
+        
+        const sourcePattern = config.get<string>('pathMapping.sourcePattern', '');
+        const targetPath = config.get<string>('pathMapping.targetPath', '');
+        
+        if (!sourcePattern || !targetPath) {
+            console.log('Path mapping enabled but source pattern or target path is empty');
+            return originalPath;
+        }
+        
+        try {
+            const regex = new RegExp(sourcePattern, 'g');
+            const transformedPath = originalPath.replace(regex, targetPath);
+            
+            if (transformedPath !== originalPath) {
+                console.log(`Path transformed: ${originalPath} -> ${transformedPath}`);
+            }
+            
+            return transformedPath;
+        } catch (error) {
+            console.error('Error in path transformation:', error);
+            console.log(`Invalid regex pattern: ${sourcePattern}`);
+            return originalPath;
+        }
+    }
+
     public toggleAutoReconnect() {
         this.autoReconnect = !this.autoReconnect;
         
@@ -206,7 +238,11 @@ export class VSCodeJetBrainsSync {
 
         try {
             this.isHandlingExternalUpdate = true;
-            const uri = vscode.Uri.file(state.filePath);
+            
+            // Transform the file path using path mapping
+            const transformedPath = this.transformIncomingFilePath(state.filePath);
+            const uri = vscode.Uri.file(transformedPath);
+            
             const document = await vscode.workspace.openTextDocument(uri);
             const editor = await vscode.window.showTextDocument(document, {preview: false});
             
@@ -218,8 +254,9 @@ export class VSCodeJetBrainsSync {
                 vscode.TextEditorRevealType.InCenter
             );
         } catch (error) {
+            const transformedPath = this.transformIncomingFilePath(state.filePath);
             console.error('Error handling incoming state:', error);
-            vscode.window.showErrorMessage(`Failed to open file: ${state.filePath}`);
+            vscode.window.showErrorMessage(`Failed to open file: ${transformedPath}`);
         } finally {
             this.isHandlingExternalUpdate = false;
         }
