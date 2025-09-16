@@ -51,7 +51,28 @@
         "vscode-jetbrains-sync.port": {
           "type": "number",
           "default": 3000,
-          "description": "Port number for the WebSocket server"
+          "description": "Port number for the WebSocket server",
+          "scope": "window"
+        },
+        "vscode-jetbrains-sync.pathMapping.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable path mapping for incoming commands from JetBrains IDE",
+          "scope": "window"
+        },
+        "vscode-jetbrains-sync.pathMapping.sourcePattern": {
+          "type": "string",
+          "default": "",
+          "description": "Source path pattern (regex) to match in incoming file paths",
+          "scope": "window",
+          "markdownDescription": "**Source path pattern (regex)**: Regular expression to match paths from JetBrains IDE. Example: `^I:[/\\\\]_SendAPI[/\\\\]sendapi-projects-root-v01`"
+        },
+        "vscode-jetbrains-sync.pathMapping.targetPath": {
+          "type": "string",
+          "default": "",
+          "description": "Target path to replace the matched source pattern",
+          "scope": "window", 
+          "markdownDescription": "**Target path**: Path to replace the matched pattern. Example: `/workspace`"
         }
       }
     }
