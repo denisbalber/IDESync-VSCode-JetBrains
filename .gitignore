@@ -22,6 +22,8 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+extension.js
+extension.js.map
 
 # Build outputs
 dist/
@@ -45,7 +47,6 @@ coverage/
 .nyc_output/
 
 # Editor directories and files
-.vscode/
 *.swp
 *.swo
 *~
