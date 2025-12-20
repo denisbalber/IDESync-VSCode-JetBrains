@@ -231,6 +231,8 @@ class VSCodeJetBrainsSyncService(private val project: Project) {
 
     private fun setupWindowListeners() {
         val frame = WindowManager.getInstance().getFrame(project)
+        // Initialize isActive based on current focus state
+        isActive = frame?.isFocused == true
         frame?.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
             override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
                 if (frame.isVisible && frame.state != java.awt.Frame.ICONIFIED && frame.isFocused) {
@@ -271,39 +273,37 @@ class VSCodeJetBrainsSyncService(private val project: Project) {
             return
         }
 
-        isHandlingExternalUpdate = true
-        try {
-            ApplicationManager.getApplication().invokeLater {
-                try {
-                    val file = File(state.filePath)
-                    val virtualFile = LocalFileSystem.getInstance().findFileByIoFile(file)
+        ApplicationManager.getApplication().invokeLater {
+            isHandlingExternalUpdate = true
+            try {
+                val file = File(state.filePath)
+                val virtualFile = LocalFileSystem.getInstance().findFileByIoFile(file)
 
-                    virtualFile?.let { it ->
-                        val fileEditorManager = FileEditorManager.getInstance(project)
-                        // first check if the file is already open
-                        val existingEditor = fileEditorManager.selectedEditors.firstOrNull { it.file == virtualFile } as? TextEditor
-                        val editor = existingEditor ?: fileEditorManager.openFile(it, false).firstOrNull() as? TextEditor
+                virtualFile?.let { it ->
+                    val fileEditorManager = FileEditorManager.getInstance(project)
+                    // first check if the file is already open
+                    val existingEditor = fileEditorManager.selectedEditors.firstOrNull { it.file == virtualFile } as? TextEditor
+                    val editor = existingEditor ?: fileEditorManager.openFile(it, false).firstOrNull() as? TextEditor
 
-                        editor?.let { textEditor ->
-                            val position = LogicalPosition(state.line, state.column)
-                            ApplicationManager.getApplication().runWriteAction {
-                                textEditor.editor.caretModel.moveToLogicalPosition(position)
+                    editor?.let { textEditor ->
+                        val position = LogicalPosition(state.line, state.column)
+                        ApplicationManager.getApplication().runWriteAction {
+                            textEditor.editor.caretModel.moveToLogicalPosition(position)
 
-                                // only scroll if the caret is not visible
-                                val visibleArea = textEditor.editor.scrollingModel.visibleArea
-                                val targetPoint = textEditor.editor.logicalPositionToXY(position)
-                                if (!visibleArea.contains(targetPoint)) {
-                                    textEditor.editor.scrollingModel.scrollToCaret(ScrollType.MAKE_VISIBLE)
-                                }
+                            // only scroll if the caret is not visible
+                            val visibleArea = textEditor.editor.scrollingModel.visibleArea
+                            val targetPoint = textEditor.editor.logicalPositionToXY(position)
+                            if (!visibleArea.contains(targetPoint)) {
+                                textEditor.editor.scrollingModel.scrollToCaret(ScrollType.MAKE_VISIBLE)
                             }
                         }
                     }
-                } catch (e: Exception) {
-                    log.info("Error handling incoming state: ${e.message}")
                 }
+            } catch (e: Exception) {
+                log.info("Error handling incoming state: ${e.message}")
+            } finally {
+                isHandlingExternalUpdate = false
             }
-        } finally {
-            isHandlingExternalUpdate = false
         }
     }
 
