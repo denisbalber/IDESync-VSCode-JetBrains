@@ -179,7 +179,22 @@ export class VSCodeJetBrainsSync {
         this.disposables.push(
             vscode.window.onDidChangeWindowState((e) => {
                 this.isActive = e.focused;
-                if (this.currentState) {
+                // When gaining focus, send the current editor state (not stale currentState)
+                if (this.isActive) {
+                    const editor = vscode.window.activeTextEditor;
+                    if (editor) {
+                        const document = editor.document;
+                        const position = editor.selection.active;
+                        this.updateState({
+                            filePath: document.uri.fsPath,
+                            line: position.line,
+                            column: position.character,
+                            source: 'vscode',
+                            isActive: this.isActive
+                        });
+                    }
+                } else if (this.currentState) {
+                    // When losing focus, just update isActive flag
                     const state: SyncState = {
                         ...this.currentState,
                         isActive: this.isActive,
